@@ -1,4 +1,6 @@
-# Windows PC Bridge
+# MSM CODEMODE — Windows PC Bridge
+
+**Publisher / brand:** MSM CODEMODE
 
 A Windows 11 desktop-control agent that lets a Codex-compatible MCP client connect to the user's own PC. Every installation has its own agent secret, one-time pairing code, and isolated relay session.
 
