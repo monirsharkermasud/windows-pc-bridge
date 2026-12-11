@@ -170,7 +170,7 @@ if __name__ == "__main__":
     if config.get("relay_url") and config.get("agent_secret") and config.get("pairing_code"):
         # Rotate the one-time pairing code on every agent start.
         alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-        config["pairing_code"] = "".join(secrets.choice(alphabet) for _ in range(8))
+        config["pairing_code"] = "".join(secrets.choice(alphabet) for _ in range(12))
         CONFIG_PATH.write_text(json.dumps(config, indent=2), encoding="utf-8")
         from remote_agent import start_remote_agent
         start_remote_agent(config, {
