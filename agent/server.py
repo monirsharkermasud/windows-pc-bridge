@@ -166,5 +166,19 @@ def write_workspace_file(path: str, content: str) -> str:
     return f"Created {target.name} in the workspace."
 
 if __name__ == "__main__":
+    if config.get("relay_url") and config.get("agent_secret") and config.get("pairing_code"):
+        from remote_agent import start_remote_agent
+        start_remote_agent(config, {
+            "pc_status": pc_status,
+            "take_screenshot": take_screenshot,
+            "click_screen": click_screen,
+            "scroll_screen": scroll_screen,
+            "type_text": type_text,
+            "press_key": press_key,
+            "open_application": open_application,
+            "list_workspace_files": list_workspace_files,
+            "read_workspace_file": read_workspace_file,
+            "write_workspace_file": write_workspace_file,
+        })
     app = BearerAuth(mcp.streamable_http_app(), TOKEN)
     uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
