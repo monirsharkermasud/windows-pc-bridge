@@ -6,8 +6,13 @@ if (-not (Test-Path ".venv\Scripts\python.exe")) { throw "Run install.ps1 first.
 $LogDir = Join-Path $Root "logs"
 New-Item -ItemType Directory -Force $LogDir | Out-Null
 $Python = Join-Path $Root ".venv\Scripts\python.exe"
-Start-Process -FilePath $Python -ArgumentList "agent\server.py" -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir "agent.out.log") -RedirectStandardError (Join-Path $LogDir "agent.err.log")
+$AgentScript = Join-Path $Root "agent\server.py"
+$AgentProcess = Start-Process -FilePath $Python -ArgumentList ('"' + $AgentScript + '"') -WorkingDirectory $Root -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir "agent.out.log") -RedirectStandardError (Join-Path $LogDir "agent.err.log")
 Start-Sleep -Seconds 3
+if ($AgentProcess.HasExited) {
+    $AgentError = Get-Content (Join-Path $LogDir "agent.err.log") -Raw -ErrorAction SilentlyContinue
+    throw "Windows PC Bridge agent stopped during startup. Check logs\agent.err.log. $AgentError"
+}
 $Config = Get-Content (Join-Path $Root "config.json") -Raw | ConvertFrom-Json
 if ($Config.pairing_code) {
     Write-Host "Remote relay: connecting..." -ForegroundColor Cyan
