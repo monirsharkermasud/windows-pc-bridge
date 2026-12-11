@@ -11,7 +11,12 @@ Start-Sleep -Seconds 3
 $Config = Get-Content (Join-Path $Root "config.json") -Raw | ConvertFrom-Json
 if ($Config.pairing_code) {
     Write-Host "Remote relay: connecting..." -ForegroundColor Cyan
-    Write-Host "Pairing code (enter this in the Codex connector setup): $($Config.pairing_code)" -ForegroundColor Yellow
+}
+if ($Config.tunnel_mode -eq "relay") {
+    Write-Host "Remote relay agent started. No cloudflared or domain is required." -ForegroundColor Green
+    Write-Host "Pairing code: $($Config.pairing_code)" -ForegroundColor Yellow
+    Write-Host "Keep this window open while using Codex."
+    exit 0
 }
 if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
     Write-Host "Remote relay runs without cloudflared. Local tunnel skipped."
@@ -19,8 +24,7 @@ if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
     exit 0
 }
 if ($Config.pairing_code) {
-    Write-Host "Codex pairing code: $($Config.pairing_code)" -ForegroundColor Cyan
-    Write-Host "Enter this code on the pairing page. It expires after 15 minutes."
+    Write-Host "Pairing code expires after 15 minutes and can be used once."
 }
 if ($Config.tunnel_mode -eq "named") {
     if (-not $Config.tunnel_name -or -not (Test-Path $Config.tunnel_config)) { throw "Named Tunnel configuration missing. Run scripts\setup-named-tunnel.ps1." }
