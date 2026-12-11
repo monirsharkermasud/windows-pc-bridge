@@ -3,7 +3,7 @@
 The relay is hosted at `https://windows-pc-bridge-relay.windowspcbridge.workers.dev`.
 
 ## Connection flow
-- Each Windows installation generates a random local agent secret and an eight-character one-time pairing code.
+- Each Windows installation generates a random local agent secret and an twelve-character one-time pairing code.
 - The agent makes an outbound authenticated WebSocket connection. No inbound Windows port is opened for the relay.
 - Codex uses OAuth 2.1 authorization code with PKCE and dynamic client registration.
 - The user enters their local pairing code on the OAuth authorization page. The code is consumed once and maps that Codex OAuth token to exactly one Durable Object session.
