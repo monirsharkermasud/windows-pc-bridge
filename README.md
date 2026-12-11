@@ -39,7 +39,7 @@ The portable plugin package is in the repository root:
 
 When the plugin is installed in a Codex-compatible plugin client, choose Connect/Authorize. The browser opens the Windows PC Bridge authorization page. Enter the one-time pairing code displayed by the Windows setup window. Then verify the connection with `pc_status`.
 
-Pairing codes expire after 15 minutes and can be used once. Restart Windows PC Bridge to generate a fresh code. OAuth access tokens expire after 30 days; reconnect to pair again when required.
+Twelve-character pairing codes expire after 15 minutes, can be used once, and have per-IP attempt limiting. Restart Windows PC Bridge to generate a fresh code. OAuth access tokens expire after 30 days; reconnect to pair again when required.
 
 ## Local tests
 GitHub Actions runs Windows CI on Python 3.11 and 3.12 for pushes and pull requests. Locally:
