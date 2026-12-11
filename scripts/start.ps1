@@ -8,20 +8,30 @@ New-Item -ItemType Directory -Force $LogDir | Out-Null
 $Python = Join-Path $Root ".venv\Scripts\python.exe"
 Start-Process -FilePath $Python -ArgumentList "agent\server.py" -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir "agent.out.log") -RedirectStandardError (Join-Path $LogDir "agent.err.log")
 Start-Sleep -Seconds 3
-Start-Process -FilePath "cloudflared" -ArgumentList "tunnel --no-autoupdate --url http://127.0.0.1:8765" -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir "tunnel.out.log") -RedirectStandardError (Join-Path $LogDir "tunnel.err.log")
-Write-Host "Windows PC Bridge is starting. Wait for the trycloudflare.com URL."
-$Found = $null
-for ($i=0; $i -lt 30; $i++) {
-    Start-Sleep -Seconds 2
-    $Log = Get-Content (Join-Path $LogDir "tunnel.err.log") -Raw -ErrorAction SilentlyContinue
-    if ($Log -match "https://[a-z0-9-]+\.trycloudflare\.com") { $Found = $Matches[0]; break }
-}
-if (-not $Found) { Write-Warning "Tunnel URL not detected yet. Check logs\tunnel.err.log" }
-else {
-    $Config = Get-Content (Join-Path $Root "config.json") -Raw | ConvertFrom-Json
-    $ConnectionFile = Join-Path $Root "connection-info.txt"
-    @("MCP endpoint: $Found/mcp","Header name: Authorization","Header value: Bearer $($Config.token)","Keep this file private. Quick Tunnel URL may change after restart.") | Set-Content -Encoding UTF8 $ConnectionFile
-    Write-Host "MCP endpoint: $Found/mcp" -ForegroundColor Green
+$Config = Get-Content (Join-Path $Root "config.json") -Raw | ConvertFrom-Json
+if ($Config.tunnel_mode -eq "named") {
+    if (-not $Config.tunnel_name -or -not (Test-Path $Config.tunnel_config)) { throw "Named Tunnel configuration missing. Run scripts\setup-named-tunnel.ps1." }
+    $TunnelArgs = "tunnel --config=$($Config.tunnel_config) run $($Config.tunnel_name)"
+    Start-Process -FilePath "cloudflared" -ArgumentList $TunnelArgs -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir "tunnel.out.log") -RedirectStandardError (Join-Path $LogDir "tunnel.err.log")
+    $Endpoint = "https://$($Config.tunnel_hostname)/mcp"
+    @("MCP endpoint: $Endpoint","Header name: Authorization","Header value: Bearer $($Config.token)","Keep this file private.") | Set-Content -Encoding UTF8 (Join-Path $Root "connection-info.txt")
+    Write-Host "Named Tunnel MCP endpoint: $Endpoint" -ForegroundColor Green
     Write-Host "Connection details saved to connection-info.txt (contains your secret token). Keep it private."
+} else {
+    Start-Process -FilePath "cloudflared" -ArgumentList "tunnel --no-autoupdate --url http://127.0.0.1:8765" -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir "tunnel.out.log") -RedirectStandardError (Join-Path $LogDir "tunnel.err.log")
+    Write-Host "Quick Tunnel is starting. Wait for its temporary trycloudflare.com URL."
+    $Found = $null
+    for ($i=0; $i -lt 30; $i++) {
+        Start-Sleep -Seconds 2
+        $Log = Get-Content (Join-Path $LogDir "tunnel.err.log") -Raw -ErrorAction SilentlyContinue
+        if ($Log -match "https://[a-z0-9-]+\.trycloudflare\.com") { $Found = $Matches[0]; break }
+    }
+    if (-not $Found) { Write-Warning "Tunnel URL not detected yet. Check logs\tunnel.err.log" }
+    else {
+        $Endpoint = "$Found/mcp"
+        @("MCP endpoint: $Endpoint","Header name: Authorization","Header value: Bearer $($Config.token)","Keep this file private. Quick Tunnel URL may change after restart.") | Set-Content -Encoding UTF8 (Join-Path $Root "connection-info.txt")
+        Write-Host "MCP endpoint: $Endpoint" -ForegroundColor Green
+        Write-Host "Connection details saved to connection-info.txt (contains your secret token). Keep it private."
+    }
 }
 Write-Host "Processes run in the background. Stop them with .\scripts\stop.ps1"
