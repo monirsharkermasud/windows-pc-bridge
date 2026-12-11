@@ -1,0 +1,50 @@
+name: Package Codex plugin
+
+on:
+  push:
+    branches: [feature/remote-relay]
+    paths:
+      - plugin.json
+      - mcp.json
+      - skills/**
+      - .github/workflows/package-plugin.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate manifests
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          plugin = json.loads(Path("plugin.json").read_text())
+          mcp = json.loads(Path("mcp.json").read_text())
+          assert plugin["name"] == "windows-pc-bridge"
+          assert plugin["$schema"].endswith("/plugin.schema.json")
+          assert mcp["$schema"].endswith("/mcp.schema.json")
+          assert "windows-pc" in mcp["mcpServers"]
+          auth = mcp["mcpServers"]["windows-pc"]["extensions"]["com.openai"]["auth"]
+          assert auth["type"] == "oauth" and auth["client"]["mode"] == "dcr"
+          skill = Path("skills/windows-pc-control/SKILL.md").read_text()
+          assert skill.startswith("---\nname: windows-pc-control\n")
+          print("Plugin manifests and skill validated.")
+          PY
+      - name: Build clean plugin archive
+        run: |
+          mkdir -p package/skills/windows-pc-control
+          cp plugin.json mcp.json package/
+          cp skills/windows-pc-control/SKILL.md package/skills/windows-pc-control/
+          cd package
+          zip -r ../windows-pc-bridge-plugin.zip plugin.json mcp.json skills
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-pc-bridge-plugin
+          path: windows-pc-bridge-plugin.zip
+          if-no-files-found: error
+          retention-days: 30
