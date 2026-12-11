@@ -13,6 +13,7 @@ import pyautogui
 import uvicorn
 from mcp.server.fastmcp import FastMCP
 from mcp.types import Image
+from safety import (resolve_workspace_path, validate_screen_point, validate_click, validate_scroll_amount, validate_text, validate_keys)
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = Path(os.environ.get("WPC_BRIDGE_CONFIG", ROOT / "config.json"))
@@ -48,10 +49,7 @@ ALLOWED_KEYS = {
 }
 
 def safe_workspace_path(relative_path: str) -> Path:
-    candidate = (WORKSPACE / relative_path).resolve()
-    if candidate != WORKSPACE and WORKSPACE not in candidate.parents:
-        raise ValueError("Path must remain inside the PC-Control-Workspace.")
-    return candidate
+    return resolve_workspace_path(WORKSPACE, relative_path)
 
 class BearerAuth:
     def __init__(self, app: Any, token: str):
@@ -91,20 +89,15 @@ def take_screenshot() -> Image:
 def click_screen(x: int, y: int, button: str = "left", clicks: int = 1) -> str:
     """Click a visible screen coordinate. Coordinates must be within the current display."""
     width, height = pyautogui.size()
-    if not (0 <= x < width and 0 <= y < height):
-        raise ValueError(f"Coordinates must be within 0..{width-1}, 0..{height-1}.")
-    if button not in {"left", "right", "middle"}:
-        raise ValueError("button must be left, right, or middle.")
-    if clicks not in {1, 2}:
-        raise ValueError("clicks must be 1 or 2.")
+    validate_screen_point(x, y, width, height)
+    validate_click(button, clicks)
     pyautogui.click(x=x, y=y, button=button, clicks=clicks)
     return f"Clicked {button} at ({x}, {y})."
 
 @mcp.tool()
 def scroll_screen(amount: int, x: int | None = None, y: int | None = None) -> str:
     """Scroll vertically at the pointer or at the specified screen coordinate."""
-    if not -20 <= amount <= 20 or amount == 0:
-        raise ValueError("amount must be between -20 and 20, excluding 0.")
+    validate_scroll_amount(amount)
     if (x is None) != (y is None):
         raise ValueError("Provide both x and y, or neither.")
     if x is not None:
@@ -118,19 +111,14 @@ def scroll_screen(amount: int, x: int | None = None, y: int | None = None) -> st
 @mcp.tool()
 def type_text(text: str) -> str:
     """Type text into the currently focused field. Maximum 2,000 characters per call."""
-    if len(text) > 2000:
-        raise ValueError("Text is limited to 2,000 characters per call.")
+    validate_text(text, 2000)
     pyautogui.write(text, interval=0.005)
     return f"Typed {len(text)} characters."
 
 @mcp.tool()
 def press_key(keys: list[str]) -> str:
     """Press a key or hotkey, such as ['ctrl','s'] or ['enter']; keys are allowlisted."""
-    if not keys or len(keys) > 4:
-        raise ValueError("Provide 1 to 4 keys.")
-    normalized = [k.lower() for k in keys]
-    if any(k not in ALLOWED_KEYS for k in normalized):
-        raise ValueError("One or more keys are not in the allowed key list.")
+    normalized = validate_keys(keys, ALLOWED_KEYS)
     if len(normalized) == 1:
         pyautogui.press(normalized[0])
     else:
