@@ -7,13 +7,23 @@ echo ==========================================
 echo   Windows PC Bridge - Quick Setup
 echo ==========================================
 echo.
+if not exist "%~dp0scripts\quick-start.ps1" (
+  echo ERROR: scripts\quick-start.ps1 was not found.
+  echo.
+  echo Please EXTRACT the entire ZIP archive first.
+  echo Do not run this BAT from inside WinRAR or a temporary RAR folder.
+  echo Then double-click START-WINDOWS.bat in the extracted folder.
+  echo.
+  pause
+  exit /b 1
+)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\quick-start.ps1"
 if errorlevel 1 (
   echo.
-  echo Setup did not finish. Read the error above.
+  echo Setup failed. Read the error above and send a screenshot.
   pause
   exit /b 1
 )
 echo.
-echo Setup command finished. Keep this window open if instructed.
+echo Setup command completed. Check connection-info.txt for the MCP URL.
 pause
