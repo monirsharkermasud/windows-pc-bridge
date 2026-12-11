@@ -1,0 +1,6 @@
+config.json
+connection-info.txt
+*.log
+.venv/
+__pycache__/
+*.py[cod]
