@@ -56,6 +56,6 @@ python -m pytest -q
 - Use only on a PC you own or are explicitly authorized to administer. Ask before consequential actions.
 
 ## Project and release status
-This is an experimental public-source preview, not yet an approved public Codex marketplace listing. OAuth pairing and relay routing are implemented, but comprehensive Streamable HTTP interoperability, token refresh/revocation, cross-user isolation/load tests, and end-to-end verification on a freshly installed Windows PC remain before production release. Pairing attempts are limited to five per IP per 15-minute window. Public directory publication also requires verified publisher details, privacy/terms/support pages, icon, demo, and review approval.
+This is an experimental public-source preview, not yet an approved public Codex marketplace listing. OAuth pairing and relay routing are implemented, but comprehensive Streamable HTTP interoperability, token refresh/revocation, cross-user isolation/load tests, and end-to-end verification on a freshly installed Windows PC remain before production release. The current Worker source adds a five-attempts-per-IP/15-minute pairing limit; this hardening change is not yet deployed to the hosted relay. Public directory publication also requires verified publisher details, privacy/terms/support pages, icon, demo, and review approval.
 
 See [Remote relay documentation](docs/REMOTE-RELAY.md) and [Security model](docs/SECURITY.md).
