@@ -11,6 +11,6 @@ Use the connected Windows PC Bridge MCP tools only for the user's own paired com
 
 1. On the Windows PC, extract the official repository ZIP and double-click `START-WINDOWS.bat`.
 2. Keep the agent running. Read the one-time pairing code shown in its console.
-3. Open https://windows-pc-bridge-relay.windowspcbridge.workers.dev/pair and enter that code.
-4. Copy the generated client token into the plugin's bearer/API-key credential prompt. Never share it.
-5. Connect to the remote MCP server and test with `pc_status`.
+3. Import/connect the plugin in a Codex client that supports remote MCP OAuth.
+4. Codex opens the relay authorization page. Enter the one-time pairing code from your PC and approve the connection.
+5. Return to Codex and test with `pc_status`. The OAuth token is stored by the client; never share it.
