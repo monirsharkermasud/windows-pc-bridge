@@ -1,14 +1,16 @@
 # Windows PC Bridge
 
-A self-hosted Windows 11 desktop-control bridge for Codex-compatible MCP clients. Each person runs their own agent on their own PC, with a separate random bearer token. There is no central operator or shared PC.
+A self-hosted Windows 11 desktop-control bridge for Codex-compatible MCP clients. Every person runs their own agent on their own PC, with a separate random bearer token. There is no shared PC and no central operator server.
 
 ## Features
 - Desktop status and screenshots
 - Mouse clicks, scrolling, keyboard shortcuts and text entry
 - Launching an allowlist of common applications
 - Reading and creating text files only inside a dedicated workspace
+- Per-installation bearer authentication
+- Quick Tunnel for testing, or a named Cloudflare Tunnel for a stable hostname
 
-No arbitrary shell/PowerShell execution, unrestricted filesystem access, remote account management, or shutdown/reboot controls are exposed. PyAutoGUI fail-safe is enabled.
+No arbitrary shell/PowerShell execution, unrestricted filesystem access, remote account management, or shutdown/reboot controls are exposed.
 
 ## Requirements
 - Windows 11
@@ -16,25 +18,50 @@ No arbitrary shell/PowerShell execution, unrestricted filesystem access, remote 
 - Cloudflare \`cloudflared\` CLI on PATH
 - MCP client supporting Streamable HTTP and custom bearer headers
 
-## Install
+## Install and start
 1. Install Python: https://www.python.org/downloads/windows/
 2. Install cloudflared: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
-3. Extract this repository to a local folder.
+3. Download this repository and extract it to a local folder.
 4. Open PowerShell in that folder:
    \`\`\`powershell
    Set-ExecutionPolicy -Scope Process Bypass
    .\scripts\install.ps1
    .\scripts\start.ps1
    \`\`\`
-5. The script prints an HTTPS Quick Tunnel URL and creates private \`connection-info.txt\` with the endpoint and bearer token.
-6. Configure the remote MCP client for Streamable HTTP at \`https://<random>.trycloudflare.com/mcp\` with header \`Authorization: Bearer <token>\`.
-7. Optional sign-in startup: \`.\scripts\install-startup.ps1\`; remove with \`.\scripts\uninstall-startup.ps1\`.
+5. The first run creates a random token in \`config.json\`, restricts that file to your Windows account, and writes private connection details to \`connection-info.txt\`.
+6. Configure your MCP client with the endpoint and Authorization header shown in that file.
+
+## Stable connection (recommended)
+A Cloudflare Named Tunnel gives this PC a stable hostname, for example \`https://pc.example.com/mcp\`. You need a domain already managed in your own Cloudflare account.
+
+Run:
+\`\`\`powershell
+.\scripts\setup-named-tunnel.ps1
+.\scripts\start.ps1
+\`\`\`
+The setup script opens Cloudflare login, creates a named tunnel, routes your hostname, writes a local tunnel configuration, and changes this installation to named-tunnel mode. Keep the Cloudflare credentials under your Windows profile private. Your hostname remains stable while your domain, DNS route, tunnel and account remain active.
+
+To return to temporary Quick Tunnel mode, edit \`config.json\` and set \`tunnel_mode\` to \`quick\`. Quick Tunnel hostnames change and are intended for testing.
+
+## Automatic startup
+Run \`.\scripts\install-startup.ps1\` to start the agent and configured tunnel at your Windows sign-in. Remove it with \`.\scripts\uninstall-startup.ps1\`. With Quick Tunnel, the generated hostname may change after restart; inspect \`connection-info.txt\` after startup. A named tunnel keeps its configured hostname.
+
+## Client configuration
+- Transport: MCP Streamable HTTP
+- URL: the MCP endpoint in \`connection-info.txt\` (ends with \`/mcp\`)
+- Header: \`Authorization: Bearer <your-token>\`
+
+The client must support custom headers. Never share \`config.json\` or \`connection-info.txt\`.
+
+## Automated tests
+GitHub Actions runs Windows CI on Python 3.11 and 3.12 for every push and pull request. Locally:
+\`\`\`powershell
+python -m pip install -r requirements-dev.txt -r requirements.txt
+python -m pytest -q
+\`\`\`
 
 ## Security
-The server binds to 127.0.0.1 and authenticates every HTTP request with a per-installation token. Anyone holding both the tunnel URL and token can operate the desktop within the implemented limits. Treat the token as a password. Only connect trusted clients and do not use on a shared/public PC. Quick Tunnel hostnames are temporary and can change after restart. This is a community starter and has not had an independent security audit.
+The local server binds to 127.0.0.1. The bearer token is generated locally and the installer restricts its config file to the current Windows account. Anyone with both the tunnel URL and token can operate the desktop within the implemented tool limits. Only connect trusted clients; do not use on a shared/public PC. See [Security model](docs/SECURITY.md).
 
-## Tools
-\`pc_status\`, \`take_screenshot\`, \`click_screen\`, \`scroll_screen\`, \`type_text\`, \`press_key\`, \`open_application\`, \`list_workspace_files\`, \`read_workspace_file\`, \`write_workspace_file\`.
-
-## Distribution status
-This is a public source repository, not a centrally hosted SaaS or approved marketplace listing. Marketplace publication requires additional testing, publisher metadata, documented endpoint configuration, privacy/security review, and approval.
+## Public distribution status
+This is a public source repository with CI and setup scripts, not a centrally hosted SaaS or an approved marketplace listing. Users must configure their own Windows PC, Cloudflare account/domain for a stable hostname, and MCP client. A marketplace listing still requires publisher metadata, compatibility validation, privacy/security review and approval.
