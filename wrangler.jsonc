@@ -4,6 +4,6 @@
   "main":"worker/index.js",
   "compatibility_date":"2026-12-11",
   "durable_objects":{"bindings":[{"name":"RELAY","class_name":"RelaySession"}]},
-  "migrations":[{"tag":"v1","new_classes":["RelaySession"]}],
+  "migrations":[{"tag":"v1","new_sqlite_classes":["RelaySession"]}],
   "kv_namespaces":[{"binding":"PAIRINGS","id":"947c0eef30dd47fe8e3410cc597a9e61"}]
 }
