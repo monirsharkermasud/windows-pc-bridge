@@ -39,6 +39,10 @@ if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
     throw "Python was installed but is not available in this session. Close this window, open a new terminal, and run START-WINDOWS.bat again."
 }
 
+Write-Host "Stopping any older Windows PC Bridge instance before updating..." -ForegroundColor Cyan
+& (Join-Path $PSScriptRoot "stop.ps1")
+Start-Sleep -Seconds 2
+
 Write-Host "Installing project dependencies and creating your private token..." -ForegroundColor Cyan
 & (Join-Path $PSScriptRoot "install.ps1")
 if ($LASTEXITCODE -ne 0) { throw "Project installation failed." }
