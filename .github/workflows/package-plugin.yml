@@ -7,6 +7,7 @@ on:
       - plugin.json
       - mcp.json
       - skills/**
+      - assets/**
       - .github/workflows/package-plugin.yml
   workflow_dispatch:
 
@@ -40,8 +41,9 @@ jobs:
           mkdir -p package/skills/windows-pc-control
           cp plugin.json mcp.json package/
           cp skills/windows-pc-control/SKILL.md package/skills/windows-pc-control/
+          cp -r assets package/assets
           cd package
-          zip -r ../windows-pc-bridge-plugin.zip plugin.json mcp.json skills
+          zip -r ../windows-pc-bridge-plugin.zip plugin.json mcp.json skills assets
       - uses: actions/upload-artifact@v4
         with:
           name: windows-pc-bridge-plugin
