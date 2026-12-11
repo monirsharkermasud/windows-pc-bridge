@@ -9,6 +9,10 @@ $Python = Join-Path $Root ".venv\Scripts\python.exe"
 Start-Process -FilePath $Python -ArgumentList "agent\server.py" -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir "agent.out.log") -RedirectStandardError (Join-Path $LogDir "agent.err.log")
 Start-Sleep -Seconds 3
 $Config = Get-Content (Join-Path $Root "config.json") -Raw | ConvertFrom-Json
+if ($Config.pairing_code) {
+    Write-Host "Codex pairing code: $($Config.pairing_code)" -ForegroundColor Cyan
+    Write-Host "Enter this code on the pairing page. It expires after 15 minutes."
+}
 if ($Config.tunnel_mode -eq "named") {
     if (-not $Config.tunnel_name -or -not (Test-Path $Config.tunnel_config)) { throw "Named Tunnel configuration missing. Run scripts\setup-named-tunnel.ps1." }
     $TunnelArgs = "tunnel --config=$($Config.tunnel_config) run $($Config.tunnel_name)"
