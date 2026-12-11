@@ -47,7 +47,9 @@ def run_remote_agent(config: dict, tools: dict) -> None:
             ws = websocket.create_connection(
                 ws_url,
                 header=[f"Authorization: Bearer {agent_secret}"],
-                timeout=30,
+                timeout=None,
+                ping_interval=20,
+                ping_timeout=10,
                 origin=base,
             )
             log.info("Connected to the Windows PC Bridge relay.")
