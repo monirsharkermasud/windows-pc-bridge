@@ -25,6 +25,7 @@ if (-not $Existing.agent_secret -or -not $Existing.pairing_code) {
     $Rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
     try { $Rng.GetBytes($AgentBytes) } finally { $Rng.Dispose() }
     $Existing | Add-Member -NotePropertyName relay_url -NotePropertyValue "https://windows-pc-bridge-relay.windowspcbridge.workers.dev" -Force
+    $Existing | Add-Member -NotePropertyName tunnel_mode -NotePropertyValue "relay" -Force
     $Existing | Add-Member -NotePropertyName agent_secret -NotePropertyValue ([Convert]::ToBase64String($AgentBytes).TrimEnd('=').Replace('+','-').Replace('/','_')) -Force
     $CodeBytes = New-Object byte[] 8
     $Rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
