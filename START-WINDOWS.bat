@@ -25,5 +25,5 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo Setup command completed. Check connection-info.txt for the MCP URL.
+echo Setup command completed. Use the one-time pairing code shown in the setup window in Codex.
 pause
