@@ -26,6 +26,12 @@ jobs:
           node-version: 22
       - name: Validate relay Worker JavaScript syntax
         run: node --check worker/index.js
+      - name: Parse Windows PowerShell scripts
+        shell: powershell
+        run: |
+          Get-ChildItem scripts -Filter *.ps1 | ForEach-Object {
+            [void][scriptblock]::Create((Get-Content $_.FullName -Raw))
+          }
       - name: Compile Python sources
         run: python -m compileall -q agent tests
       - name: Run tests
