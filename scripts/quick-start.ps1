@@ -4,8 +4,8 @@ $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
 Write-Host "Windows PC Bridge quick setup" -ForegroundColor Cyan
-Write-Host "This installs Python and cloudflared using Windows Package Manager when missing."
-Write-Host "A Windows administrator approval may be requested for cloudflared."
+Write-Host "Python is installed with Windows Package Manager when missing."
+Write-Host "cloudflared uses Cloudflare's official standalone executable (no MSI/admin install)."
 Write-Host ""
 
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
@@ -18,19 +18,11 @@ if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
     if ($LASTEXITCODE -ne 0) { throw "Python installation failed (winget exit code $LASTEXITCODE)." }
 }
 
-if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
-    Write-Host "Installing Cloudflare cloudflared..." -ForegroundColor Yellow
-    winget install --id Cloudflare.cloudflared --exact --accept-package-agreements --accept-source-agreements
-    if ($LASTEXITCODE -ne 0) { throw "cloudflared installation failed (winget exit code $LASTEXITCODE). If prompted, approve the Windows installer." }
-}
-
 # Refresh PATH in this PowerShell process after winget installs.
 $env:PATH = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User") + ";" + $env:PATH
 $PythonRoots = @(
     (Join-Path $env:LOCALAPPDATA "Programs\Python"),
-    (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links"),
-    (Join-Path $env:ProgramFiles "cloudflared"),
-    (Join-Path ${env:ProgramFiles(x86)} "cloudflared")
+    (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links")
 )
 foreach ($Base in $PythonRoots) {
     if (Test-Path $Base) {
@@ -46,16 +38,35 @@ foreach ($Base in $PythonRoots) {
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
     throw "Python was installed but is not available in this session. Close this window, open a new terminal, and run START-WINDOWS.bat again."
 }
+
+# Install Cloudflare's official standalone binary in the current user's profile.
+# This avoids MSI error 1603 and does not require administrator privileges.
 if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
-    $CloudflaredExe = @(
-        (Join-Path ${env:ProgramFiles(x86)} "cloudflared\cloudflared.exe"),
-        (Join-Path $env:ProgramFiles "cloudflared\cloudflared.exe"),
-        (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\cloudflared.exe")
-    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if ($CloudflaredExe) { $env:PATH += ";" + (Split-Path $CloudflaredExe -Parent) }
+    $BinDir = Join-Path $env:LOCALAPPDATA "WindowsPCBridge\bin"
+    $CloudflaredExe = Join-Path $BinDir "cloudflared.exe"
+    New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
+    if (-not (Test-Path $CloudflaredExe)) {
+        Write-Host "Downloading the official Cloudflare cloudflared executable..." -ForegroundColor Yellow
+        $DownloadUrl = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
+        Invoke-WebRequest -Uri $DownloadUrl -OutFile $CloudflaredExe
+    }
+    if (-not (Test-Path $CloudflaredExe) -or (Get-Item $CloudflaredExe).Length -lt 1MB) {
+        throw "The cloudflared download is missing or incomplete. Delete '$CloudflaredExe' and run setup again."
+    }
+    $env:PATH = $BinDir + ";" + $env:PATH
+    $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+    if (($UserPath -split ";") -notcontains $BinDir) {
+        $NewUserPath = if ([string]::IsNullOrWhiteSpace($UserPath)) { $BinDir } else { $UserPath.TrimEnd(";") + ";" + $BinDir }
+        [Environment]::SetEnvironmentVariable("Path", $NewUserPath, "User")
+    }
+}
+
+if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
+    $BinDir = Join-Path $env:LOCALAPPDATA "WindowsPCBridge\bin"
+    if (Test-Path (Join-Path $BinDir "cloudflared.exe")) { $env:PATH = $BinDir + ";" + $env:PATH }
 }
 if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
-    throw "cloudflared was installed but could not be found. Reopen PowerShell and run START-WINDOWS.bat again."
+    throw "cloudflared is not available. Check your internet connection and run START-WINDOWS.bat again."
 }
 
 Write-Host "Installing project dependencies and creating your private token..." -ForegroundColor Cyan
