@@ -2,15 +2,19 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw "Python 3.11+ is required. Install from python.org and enable Add Python to PATH." }
-if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) { throw "Install cloudflared from Cloudflare's official documentation and reopen PowerShell." }
+if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) { throw "cloudflared was not found. Run START-WINDOWS.bat to install the per-user Cloudflare executable." }
 python -c "import sys; assert sys.version_info >= (3,11), 'Python 3.11+ required'"
 if (-not (Test-Path ".venv")) { python -m venv .venv }
 & ".venv\Scripts\python.exe" -m pip install --upgrade pip
+if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed." }
 & ".venv\Scripts\python.exe" -m pip install -r requirements.txt
+if ($LASTEXITCODE -ne 0) { throw "Python dependency installation failed." }
 $Config = Join-Path $Root "config.json"
 if (-not (Test-Path $Config)) {
     $Bytes = New-Object byte[] 32
-    [System.Security.Cryptography.RandomNumberGenerator]::Fill($Bytes)
+    # Create()/GetBytes() works on Windows PowerShell 5.1 as well as PowerShell 7.
+    $Rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $Rng.GetBytes($Bytes) } finally { $Rng.Dispose() }
     $Token = [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
     $Obj = @{ token = $Token; port = 8765; workspace = (Join-Path $env:USERPROFILE "PC-Control-Workspace"); tunnel_mode = "quick" }
     $Obj | ConvertTo-Json | Set-Content -Encoding UTF8 $Config
