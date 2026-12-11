@@ -37,7 +37,7 @@ if (-not $Existing.agent_secret) {
     $Changed = $true
 }
 if (-not $Existing.pairing_code) {
-    $CodeBytes = New-Object byte[] 8
+    $CodeBytes = New-Object byte[] 12
     $Rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
     try { $Rng.GetBytes($CodeBytes) } finally { $Rng.Dispose() }
     $PairingCode = -join ($CodeBytes | ForEach-Object { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[[int]$_ % 32] })
