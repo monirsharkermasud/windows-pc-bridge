@@ -2,13 +2,22 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 if (-not (Test-Path ".venv\Scripts\python.exe")) { throw "Run install.ps1 first." }
-if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) { throw "cloudflared is required and must be on PATH." }
+
 $LogDir = Join-Path $Root "logs"
 New-Item -ItemType Directory -Force $LogDir | Out-Null
 $Python = Join-Path $Root ".venv\Scripts\python.exe"
 Start-Process -FilePath $Python -ArgumentList "agent\server.py" -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir "agent.out.log") -RedirectStandardError (Join-Path $LogDir "agent.err.log")
 Start-Sleep -Seconds 3
 $Config = Get-Content (Join-Path $Root "config.json") -Raw | ConvertFrom-Json
+if ($Config.pairing_code) {
+    Write-Host "Remote relay: connecting..." -ForegroundColor Cyan
+    Write-Host "Pairing code (enter this in the Codex connector setup): $($Config.pairing_code)" -ForegroundColor Yellow
+}
+if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
+    Write-Host "Remote relay runs without cloudflared. Local tunnel skipped."
+    Write-Host "Keep this window open. Stop with scripts\\stop.ps1"
+    exit 0
+}
 if ($Config.pairing_code) {
     Write-Host "Codex pairing code: $($Config.pairing_code)" -ForegroundColor Cyan
     Write-Host "Enter this code on the pairing page. It expires after 15 minutes."
