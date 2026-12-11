@@ -13,7 +13,7 @@ from typing import Any
 import pyautogui
 import uvicorn
 from mcp.server.fastmcp import FastMCP
-from mcp.types import Image
+from mcp.types import ImageContent
 from safety import (resolve_workspace_path, validate_screen_point, validate_click, validate_scroll_amount, validate_text, validate_keys)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,12 +79,12 @@ def pc_status() -> dict:
             "screen_height": height, "workspace": str(WORKSPACE)}
 
 @mcp.tool()
-def take_screenshot() -> Image:
+def take_screenshot() -> ImageContent:
     """Capture the current desktop and return it as an image."""
     image = pyautogui.screenshot()
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
-    return Image(data=base64.b64encode(buffer.getvalue()).decode("ascii"), mimeType="image/png")
+    return ImageContent(data=base64.b64encode(buffer.getvalue()).decode("ascii"), mimeType="image/png")
 
 @mcp.tool()
 def click_screen(x: int, y: int, button: str = "left", clicks: int = 1) -> str:
