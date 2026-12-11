@@ -25,32 +25,34 @@ export default {async fetch(req,env){
   return json({client_id,client_id_issued_at:Math.floor(Date.now()/1000),token_endpoint_auth_method:"none",grant_types:["authorization_code"],response_types:["code"],redirect_uris:uris,client_name:name},201,cors);
  }
  if(req.method==="GET"&&u.pathname==="/oauth/authorize"){
-  const p=u.searchParams,raw=await env.PAIRINGS.get("client:"+p.get("client_id")),redirect=p.get("redirect_uri"),challenge=p.get("code_challenge");
+  const p=u.searchParams,raw=await env.PAIRINGS.get("client:"+p.get("client_id")),redirect=p.get("redirect_uri"),challenge=p.get("code_challenge"),resource=p.get("resource")||"";
+  if(resource&&resource!==origin+"/mcp")return page("Invalid OAuth resource");
   if(p.get("response_type")!=="code"||p.get("code_challenge_method")!=="S256"||!challenge||!raw)return page("Invalid OAuth request");
   if(!JSON.parse(raw).redirect_uris.includes(redirect))return page("Invalid redirect URI");
-  const keys=["client_id","redirect_uri","state","code_challenge","code_challenge_method"];
+  const keys=["client_id","redirect_uri","state","code_challenge","code_challenge_method","resource","scope"];
   const fields=keys.map(k=>'<input type="hidden" name="'+k+'" value="'+html(p.get(k)||"")+'">').join("");
   const body='<!doctype html><meta name="viewport" content="width=device-width"><title>Connect Windows PC Bridge</title><style>body{font:16px system-ui;max-width:440px;margin:12vh auto;padding:24px;color:#17202a}input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;font:inherit}button{background:#165dff;color:white;border:0;border-radius:8px}small{color:#555}</style><h2>Connect your Windows PC</h2><p>Enter the one-time pairing code shown by Windows PC Bridge. This links Codex to that PC only.</p><form method="post" action="/oauth/authorize">'+fields+'<label>Pairing code</label><input name="pairing_code" required minlength="6" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" pattern="[A-Za-z0-9]+"><button type="submit">Authorize this PC</button></form><small>Only enter a code from your own PC. Codes expire after 15 minutes.</small>';
   return page(body);
  }
  if(req.method==="POST"&&u.pathname==="/oauth/authorize"){
-  const f=await req.formData(),clientId=String(f.get("client_id")||""),redirect=String(f.get("redirect_uri")||""),state=String(f.get("state")||""),challenge=String(f.get("code_challenge")||""),code=String(f.get("pairing_code")||"").toUpperCase();
+  const f=await req.formData(),clientId=String(f.get("client_id")||""),redirect=String(f.get("redirect_uri")||""),state=String(f.get("state")||""),challenge=String(f.get("code_challenge")||""),resource=String(f.get("resource")||""),scope=String(f.get("scope")||"pc:control"),code=String(f.get("pairing_code")||"").toUpperCase();
+  if(resource&&resource!==origin+"/mcp")return page("Invalid OAuth resource");
   const client=await env.PAIRINGS.get("client:"+clientId);if(!client)return page("Unknown OAuth client");
   if(!JSON.parse(client).redirect_uris.includes(redirect))return page("Invalid redirect URI");
   const device=await env.PAIRINGS.get("p:"+code);if(!device)return page("Pairing code is invalid or expired. Return to Codex and try again.");
   await env.PAIRINGS.delete("p:"+code);
-  const authCode=randomToken();await env.PAIRINGS.put("auth:"+authCode,JSON.stringify({device,client_id:clientId,redirect_uri:redirect,challenge}),{expirationTtl:300});
+  const authCode=randomToken();await env.PAIRINGS.put("auth:"+authCode,JSON.stringify({device,client_id:clientId,redirect_uri:redirect,challenge,resource,scope}),{expirationTtl:300});
   const target=new URL(redirect);target.searchParams.set("code",authCode);if(state)target.searchParams.set("state",state);return Response.redirect(target.toString(),302);
  }
  if(req.method==="POST"&&u.pathname==="/oauth/token"){
-  const f=await req.formData(),grant=String(f.get("grant_type")||""),code=String(f.get("code")||""),clientId=String(f.get("client_id")||""),redirect=String(f.get("redirect_uri")||""),verifier=String(f.get("code_verifier")||"");
+  const f=await req.formData(),grant=String(f.get("grant_type")||""),code=String(f.get("code")||""),clientId=String(f.get("client_id")||""),redirect=String(f.get("redirect_uri")||""),verifier=String(f.get("code_verifier")||""),resource=String(f.get("resource")||"");
   if(grant!=="authorization_code")return json({error:"unsupported_grant_type"},400,cors);
   const raw=await env.PAIRINGS.get("auth:"+code);if(!raw)return json({error:"invalid_grant"},400,cors);
   const a=JSON.parse(raw),digest=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));
-  if(a.client_id!==clientId||a.redirect_uri!==redirect||a.challenge!==digest)return json({error:"invalid_grant"},400,cors);
+  if(a.client_id!==clientId||a.redirect_uri!==redirect||a.challenge!==digest||a.resource!==resource)return json({error:"invalid_grant"},400,cors);
   await env.PAIRINGS.delete("auth:"+code);
   const access=randomToken();await env.PAIRINGS.put("c:"+await hash(access),a.device,{expirationTtl:2592000});
-  return json({access_token:access,token_type:"Bearer",expires_in:2592000,scope:"pc:control"},200,cors);
+  return json({access_token:access,token_type:"Bearer",expires_in:2592000,scope:a.scope||"pc:control"},200,cors);
  }
  if(u.pathname==="/agent/connect"){
   const h=req.headers.get("authorization")||"",secret=h.startsWith("Bearer ")?h.slice(7):"";if(secret.length<32)return json({error:"unauthorized"},401);
