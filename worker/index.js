@@ -5,7 +5,7 @@ const randomToken=()=>[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.t
 const b64url=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const cors={"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"authorization,content-type"};
 const html=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const page=body=>new Response(body,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+const page=(body,status=200)=>new Response(body,{status,headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 export default {async fetch(req,env){
  const u=new URL(req.url),origin=u.origin;
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
@@ -39,7 +39,10 @@ export default {async fetch(req,env){
   if(resource&&resource!==origin+"/mcp")return page("Invalid OAuth resource");
   const client=await env.PAIRINGS.get("client:"+clientId);if(!client)return page("Unknown OAuth client");
   if(!JSON.parse(client).redirect_uris.includes(redirect))return page("Invalid redirect URI");
-  const device=await env.PAIRINGS.get("p:"+code);if(!device)return page("Pairing code is invalid or expired. Return to Codex and try again.");
+  const ip=req.headers.get("CF-Connecting-IP")||"unknown";
+  const limiter=await env.RELAY.get(env.RELAY.idFromName("pairing-rate:"+await hash(ip))).fetch("https://relay/rate-limit",{method:"POST"});
+  if(!limiter.ok)return page("Too many pairing attempts. Wait 15 minutes and try again.",429);
+  const device=await env.PAIRINGS.get("p:"+code);if(!device)return page("Pairing code is invalid or expired. Return to Codex and try again.",400);
   await env.PAIRINGS.delete("p:"+code);
   const authCode=randomToken();await env.PAIRINGS.put("auth:"+authCode,JSON.stringify({device,client_id:clientId,redirect_uri:redirect,challenge,resource,scope}),{expirationTtl:300});
   const target=new URL(redirect);target.searchParams.set("code",authCode);if(state)target.searchParams.set("state",state);return Response.redirect(target.toString(),302);
@@ -69,6 +72,16 @@ export class RelaySession{
  constructor(ctx){this.ctx=ctx;this.agent=null;this.pending=new Map();this.seq=1;}
  async fetch(req){
   const u=new URL(req.url);
+  if(u.pathname==="/rate-limit"&&req.method==="POST"){
+   const result=await this.ctx.storage.transaction(async txn=>{
+    const now=Date.now(),current=await txn.get("rate");
+    const state=!current||now-current.start>=900000?{start:now,count:0}:current;
+    if(state.count>=5)return {limited:true,start:state.start};
+    state.count+=1;await txn.put("rate",state);return {limited:false,start:state.start};
+   });
+   if(result.limited)return json({error:"too many attempts"},429);
+   await this.ctx.storage.setAlarm(result.start+900000);return json({ok:true});
+  }
   if(u.pathname==="/register"&&req.method==="POST"){const b=await req.json();await this.ctx.storage.put("agent_hash",await hash(b.agent_secret));await this.ctx.storage.put("pairing_code",b.pairing_code);return json({ok:true});}
   if(u.pathname==="/agent/connect"){
    const h=req.headers.get("authorization")||"",secret=h.startsWith("Bearer ")?h.slice(7):"",saved=await this.ctx.storage.get("agent_hash");
@@ -81,6 +94,7 @@ export class RelaySession{
   if(u.pathname==="/mcp"&&req.method==="POST")return this.mcp(req);
   return json({error:"not found"},404);
  }
+ async alarm(){await this.ctx.storage.delete("rate");}
  async call(name,args){
   if(!this.agent)throw Error("Windows PC agent offline");const id=this.seq++;
   return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{this.pending.delete(id);reject(Error("PC agent timeout"));},25000);this.pending.set(id,{resolve:m=>{clearTimeout(timer);resolve(m);}});this.agent.send(JSON.stringify({id,tool:name,arguments:args||{}}));});
