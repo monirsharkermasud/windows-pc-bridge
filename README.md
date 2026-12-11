@@ -18,7 +18,15 @@ No arbitrary shell/PowerShell execution, unrestricted filesystem access, remote 
 - Cloudflare \`cloudflared\` CLI on PATH
 - MCP client supporting Streamable HTTP and custom bearer headers
 
-## Install and start
+## One-click Windows quick setup (no domain required)
+1. Download the ZIP from the GitHub repository and extract it.
+2. Double-click `START-WINDOWS.bat`.
+3. The launcher checks for WinGet, installs Python 3.12 and Cloudflare `cloudflared` if missing, then runs the project installer and starts a Quick Tunnel.
+4. Open `connection-info.txt` in the extracted project folder and copy the MCP endpoint and bearer header into your MCP client.
+
+The launcher may request Windows installer approval. If WinGet is unavailable, install **App Installer** from Microsoft Store and retry. Quick Tunnel URLs are temporary and may change after restart. Never share `connection-info.txt` or `config.json`.
+
+## Install and start manually
 1. Install Python: https://www.python.org/downloads/windows/
 2. Install cloudflared: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
 3. Download this repository and extract it to a local folder.
