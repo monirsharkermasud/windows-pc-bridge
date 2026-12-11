@@ -3,16 +3,15 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
-Write-Host "Windows PC Bridge quick setup" -ForegroundColor Cyan
+Write-Host "MSM CODEMODE - Windows PC Bridge setup" -ForegroundColor Cyan
 Write-Host "Python is installed with Windows Package Manager when missing."
 Write-Host "Cloudflare Tunnel is optional; the hosted relay uses an outbound secure connection."
 Write-Host ""
 
-if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-    throw "winget was not found. Install 'App Installer' from Microsoft Store, then run START-WINDOWS.bat again."
-}
-
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        throw "Python is missing and winget was not found. Install Python 3.11+ or Microsoft App Installer, then double-click START-WINDOWS.bat again."
+    }
     Write-Host "Installing Python 3.12..." -ForegroundColor Yellow
     winget install --id Python.Python.3.12 --exact --scope user --accept-package-agreements --accept-source-agreements
     if ($LASTEXITCODE -ne 0) { throw "Python installation failed (winget exit code $LASTEXITCODE)." }
