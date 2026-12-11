@@ -14,7 +14,11 @@
         "longDescription": "Connect Codex to a Windows 11 computer you own. Pairing uses a one-time code and OAuth 2.1 PKCE. The agent exposes desktop status, screenshots, clicks, scrolling, typing, allowlisted app launching, and access only to a dedicated workspace folder. The Windows agent must be installed and running. Ask before consequential actions. No shared PC credentials are included in this plugin.",
         "category": "Developer Tools",
         "capabilities": [],
-        "defaultPrompt": "Use Windows PC Bridge to inspect and control my paired Windows PC safely."
+        "defaultPrompt": "Use Windows PC Bridge to inspect and control my paired Windows PC safely.",
+        "websiteURL": "https://github.com/monirsharkermasud/windows-pc-bridge",
+        "supportURL": "https://github.com/monirsharkermasud/windows-pc-bridge/issues",
+        "privacyPolicyURL": "https://github.com/monirsharkermasud/windows-pc-bridge/blob/feature/remote-relay/docs/PRIVACY.md",
+        "termsOfServiceURL": "https://github.com/monirsharkermasud/windows-pc-bridge/blob/feature/remote-relay/docs/TERMS.md"
       }
     }
   }
