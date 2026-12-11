@@ -1,89 +1,59 @@
 # Windows PC Bridge
 
-A self-hosted Windows 11 desktop-control bridge for Codex-compatible MCP clients. Every person runs their own agent on their own PC, with a separate random bearer token. There is no shared PC and no central operator server.
+A Windows 11 desktop-control agent that lets a Codex-compatible MCP client connect to the user's own PC. Every installation has its own agent secret, one-time pairing code, and isolated relay session.
 
 ## Features
 - Desktop status and screenshots
-- Mouse clicks, scrolling, keyboard shortcuts and text entry
-- Launching an allowlist of common applications
+- Mouse clicks, scrolling, keyboard shortcuts, and text entry
+- Launching a small allowlist of common applications
 - Reading and creating text files only inside a dedicated workspace
-- Per-installation bearer authentication
-- Quick Tunnel for testing, or a named Cloudflare Tunnel for a stable hostname
+- OAuth 2.1 authorization-code flow with PKCE for client pairing
+- Outbound authenticated WebSocket connection; no inbound PC port or domain required
 
-No arbitrary shell/PowerShell execution, unrestricted filesystem access, remote account management, or shutdown/reboot controls are exposed.
+No arbitrary shell/PowerShell execution, unrestricted filesystem access, remote account management, privilege escalation, or shutdown/reboot controls are exposed.
 
 ## Requirements
 - Windows 11
 - Python 3.11+
-- Cloudflare \`cloudflared\` CLI on PATH
-- MCP client supporting Streamable HTTP and custom bearer headers
+- Internet access during setup and while using the relay
+- WinGet (App Installer) only if Python needs to be installed automatically
 
-## One-click Windows quick setup (no domain required)
-1. Download the ZIP from the GitHub repository and extract it.
-2. Double-click `START-WINDOWS.bat`.
-3. The launcher checks for WinGet, installs Python 3.12 and Cloudflare `cloudflared` if missing, then runs the project installer and starts a Quick Tunnel.
-4. Open `connection-info.txt` in the extracted project folder and copy the MCP endpoint and bearer header into your MCP client.
+Cloudflare Tunnel, a custom domain, and a ChatGPT Desktop app are not required for the hosted relay.
 
-The launcher may request Windows installer approval. If WinGet is unavailable, install **App Installer** from Microsoft Store and retry. Quick Tunnel URLs are temporary and may change after restart. Never share `connection-info.txt` or `config.json`.
+## One-click Windows setup
+1. Download the [latest relay branch ZIP](https://github.com/monirsharkermasud/windows-pc-bridge/archive/refs/heads/feature/remote-relay.zip).
+2. Extract the ZIP to a normal folder.
+3. Double-click `START-WINDOWS.bat`.
+4. Wait for setup to finish. The console displays a one-time pairing code.
+5. Keep the Windows PC Bridge agent running while using Codex.
 
-## Install and start manually
-1. Install Python: https://www.python.org/downloads/windows/
-2. Install cloudflared: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
-3. Download this repository and extract it to a local folder.
-4. Open PowerShell in that folder:
-   \`\`\`powershell
-   Set-ExecutionPolicy -Scope Process Bypass
-   .\scripts\install.ps1
-   .\scripts\start.ps1
-   \`\`\`
-5. The first run creates a random token in \`config.json\`, restricts that file to your Windows account, and writes private connection details to \`connection-info.txt\`.
-6. Configure your MCP client with the endpoint and Authorization header shown in that file.
+The launcher installs Python when needed and installs the project dependencies. Windows may ask for approval when Python is installed. It does not require you to type PowerShell commands.
 
-## Stable connection (recommended)
-A Cloudflare Named Tunnel gives this PC a stable hostname, for example \`https://pc.example.com/mcp\`. You need a domain already managed in your own Cloudflare account.
+## Codex plugin connection
+The portable plugin package is in the repository root:
+- `plugin.json` — plugin metadata
+- `mcp.json` — remote MCP endpoint and OAuth 2.1 PKCE configuration
+- `skills/windows-pc-control/SKILL.md` — safe-use workflow
 
-Run:
-\`\`\`powershell
-.\scripts\setup-named-tunnel.ps1
-.\scripts\start.ps1
-\`\`\`
-The setup script opens Cloudflare login, creates a named tunnel, routes your hostname, writes a local tunnel configuration, and changes this installation to named-tunnel mode. Keep the Cloudflare credentials under your Windows profile private. Your hostname remains stable while your domain, DNS route, tunnel and account remain active.
+When the plugin is installed in a Codex-compatible plugin client, choose Connect/Authorize. The browser opens the Windows PC Bridge authorization page. Enter the one-time pairing code displayed by the Windows setup window. Then verify the connection with `pc_status`.
 
-To return to temporary Quick Tunnel mode, edit \`config.json\` and set \`tunnel_mode\` to \`quick\`. Quick Tunnel hostnames change and are intended for testing.
+Pairing codes expire after 15 minutes and can be used once. Restart Windows PC Bridge to generate a fresh code. OAuth access tokens expire after 30 days; reconnect to pair again when required.
 
-## Automatic startup
-Run \`.\scripts\install-startup.ps1\` to start the agent and configured tunnel at your Windows sign-in. Remove it with \`.\scripts\uninstall-startup.ps1\`. With Quick Tunnel, the generated hostname may change after restart; inspect \`connection-info.txt\` after startup. A named tunnel keeps its configured hostname.
-
-## Client configuration
-- Transport: MCP Streamable HTTP
-- URL: the MCP endpoint in \`connection-info.txt\` (ends with \`/mcp\`)
-- Header: \`Authorization: Bearer <your-token>\`
-
-The client must support custom headers. Never share \`config.json\` or \`connection-info.txt\`.
-
-## Automated tests
-GitHub Actions runs Windows CI on Python 3.11 and 3.12 for every push and pull request. Locally:
-\`\`\`powershell
+## Local tests
+GitHub Actions runs Windows CI on Python 3.11 and 3.12 for pushes and pull requests. Locally:
+```powershell
 python -m pip install -r requirements-dev.txt -r requirements.txt
 python -m pytest -q
-\`\`\`
+```
 
 ## Security
-The local server binds to 127.0.0.1. The bearer token is generated locally and the installer restricts its config file to the current Windows account. Anyone with both the tunnel URL and token can operate the desktop within the implemented tool limits. Only connect trusted clients; do not use on a shared/public PC. See [Security model](docs/SECURITY.md).
+- Each Windows installation uses its own random agent secret and dedicated relay session.
+- The agent connects outbound over TLS WebSocket; the relay cannot initiate an arbitrary inbound connection to the PC.
+- The local configuration file contains secrets and is restricted to the current Windows account. Never share `config.json`.
+- Anyone holding a paired OAuth access token can control that paired PC within the implemented tool limits. Keep Codex account access and tokens private.
+- Use only on a PC you own or are explicitly authorized to administer. Ask before consequential actions.
 
-## Remote relay and Codex plugin
+## Project and release status
+This is an experimental public-source preview, not yet an approved public Codex marketplace listing. OAuth pairing and relay routing are implemented, but comprehensive Streamable HTTP interoperability, token refresh/revocation, abuse-rate limiting, cross-user isolation/load tests, and end-to-end verification on a freshly installed Windows PC remain before production release. Public directory publication also requires verified publisher details, privacy/terms/support pages, icon, demo, and review approval.
 
-The repository now includes a remote relay and a portable Codex plugin package (`plugin.json`, `mcp.json`, and `skills/windows-pc-control/`). Each Windows installation generates its own agent secret and one-time pairing code; the relay maps each client token to exactly one agent session.
-
-1. Download and extract the latest ZIP from the `feature/remote-relay` branch.
-2. Double-click `START-WINDOWS.bat`. Keep the window open; it prints a one-time pairing code.
-3. Add/import the plugin package in a Codex plugin client with remote MCP OAuth support.
-4. When Codex opens the authorization page, enter the one-time pairing code shown on your PC. OAuth securely issues a client token to that Codex session.
-5. Test with `pc_status`.
-
-Pairing codes expire after 15 minutes and are single-use. Client tokens are secrets: anyone holding a token can control the paired PC within the tool limits. Do not publish or share them. The relay endpoint is hosted centrally, but each user runs and owns their own Windows agent. The relay is not an approved public marketplace listing.
-
-The relay includes OAuth authorization-code + PKCE, dynamic client registration, per-client token mapping, and the MCP initialize, tools/list, and tools/call request path over Streamable HTTP POST. Full MCP transport conformance, refresh/revocation, rate limiting, cross-session load testing, and end-to-end validation on a freshly updated Windows PC remain release blockers. Treat this as an experimental preview, not a production security boundary.
-
-## Public distribution status
-This is a public source repository with CI and setup scripts, not a centrally hosted SaaS or an approved marketplace listing. Users must configure their own Windows PC, Cloudflare account/domain for a stable hostname, and MCP client. A marketplace listing still requires publisher metadata, compatibility validation, privacy/security review and approval.
+See [Remote relay documentation](docs/REMOTE-RELAY.md) and [Security model](docs/SECURITY.md).
