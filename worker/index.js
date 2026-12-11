@@ -16,7 +16,7 @@ export default {async fetch(req,env){
   await env.PAIRINGS.delete("p:"+code);const stub=env.RELAY.get(env.RELAY.idFromString(idText)),r=await stub.fetch("https://relay/pair",{method:"POST"});if(!r.ok)return r;
   const out=await r.json();await env.PAIRINGS.put("c:"+await hash(out.client_token),idText);return json({client_token:out.client_token,mcp_url:new URL("/mcp",req.url).toString()});
  }
- if(u.pathname==="/agent/connect"){const secret=u.searchParams.get("secret")||"";if(secret.length<32)return json({error:"unauthorized"},401);return env.RELAY.get(env.RELAY.idFromName(await hash(secret))).fetch(req);}
+ if(u.pathname==="/agent/connect"){const h=req.headers.get("authorization")||"",secret=h.startsWith("Bearer ")?h.slice(7):"";if(secret.length<32)return json({error:"unauthorized"},401);return env.RELAY.get(env.RELAY.idFromName(await hash(secret))).fetch(req);}
  if(req.method==="POST"&&u.pathname==="/mcp"){
   const h=req.headers.get("authorization")||"",t=h.startsWith("Bearer ")?h.slice(7):"",id=await env.PAIRINGS.get("c:"+await hash(t));if(!id)return json({error:"unauthorized"},401);return env.RELAY.get(env.RELAY.idFromString(id)).fetch(req);
  }
@@ -28,7 +28,7 @@ export class RelaySession{
   const u=new URL(req.url);
   if(u.pathname==="/register"&&req.method==="POST"){const b=await req.json();await this.ctx.storage.put("agent_hash",await hash(b.agent_secret));await this.ctx.storage.put("pairing_code",b.pairing_code);return json({ok:true});}
   if(u.pathname==="/pair"&&req.method==="POST"){if(!await this.ctx.storage.get("pairing_code"))return json({error:"pairing unavailable"},409);await this.ctx.storage.delete("pairing_code");const client_token=token();await this.ctx.storage.put("client_hash",await hash(client_token));return json({client_token});}
-  if(u.pathname==="/agent/connect"){const s=u.searchParams.get("secret")||"",saved=await this.ctx.storage.get("agent_hash");if(!saved||!eq(saved,await hash(s)))return json({error:"unauthorized"},401);if(req.headers.get("Upgrade")!=="websocket")return json({error:"websocket required"},426);const pair=new WebSocketPair(),client=pair[0],ws=pair[1];ws.accept();this.agent=ws;ws.addEventListener("message",e=>{let m;try{m=JSON.parse(e.data)}catch{return}const p=this.pending.get(m.id);if(p){this.pending.delete(m.id);p.resolve(m)}});ws.addEventListener("close",()=>{if(this.agent===ws)this.agent=null});return new Response(null,{status:101,webSocket:client});}
+  if(u.pathname==="/agent/connect"){const h=req.headers.get("authorization")||"",s=h.startsWith("Bearer ")?h.slice(7):"",saved=await this.ctx.storage.get("agent_hash");if(!saved||!eq(saved,await hash(s)))return json({error:"unauthorized"},401);if(req.headers.get("Upgrade")!=="websocket")return json({error:"websocket required"},426);const pair=new WebSocketPair(),client=pair[0],ws=pair[1];ws.accept();this.agent=ws;ws.addEventListener("message",e=>{let m;try{m=JSON.parse(e.data)}catch{return}const p=this.pending.get(m.id);if(p){this.pending.delete(m.id);p.resolve(m)}});ws.addEventListener("close",()=>{if(this.agent===ws)this.agent=null});return new Response(null,{status:101,webSocket:client});}
   if(u.pathname==="/mcp"&&req.method==="POST")return this.mcp(req);
   return json({error:"not found"},404);
  }
