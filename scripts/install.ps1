@@ -12,8 +12,11 @@ if (-not (Test-Path $Config)) {
     $Bytes = New-Object byte[] 32
     [System.Security.Cryptography.RandomNumberGenerator]::Fill($Bytes)
     $Token = [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
-    $Obj = @{ token = $Token; port = 8765; workspace = (Join-Path $env:USERPROFILE "PC-Control-Workspace") }
+    $Obj = @{ token = $Token; port = 8765; workspace = (Join-Path $env:USERPROFILE "PC-Control-Workspace"); tunnel_mode = "quick" }
     $Obj | ConvertTo-Json | Set-Content -Encoding UTF8 $Config
 }
+$Sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+& icacls $Config /inheritance:r /grant:r "*$($Sid):(F)" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Could not restrict config.json permissions." }
 New-Item -ItemType Directory -Force (Join-Path $env:USERPROFILE "PC-Control-Workspace") | Out-Null
-Write-Host "Install complete. Keep config.json private. Start with .\scripts\start.ps1"
+Write-Host "Install complete. config.json is restricted to your Windows account. Start with .\scripts\start.ps1"
