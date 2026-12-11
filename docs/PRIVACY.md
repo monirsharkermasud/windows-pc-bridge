@@ -19,7 +19,7 @@ Information is processed by the service providers required to operate the user's
 
 ## Retention and security
 
-- Pairing codes expire after 15 minutes and are single-use.
+- Twelve-character pairing codes expire after 15 minutes, are single-use, and are subject to an attempt limit.
 - OAuth access tokens expire after 30 days.
 - OAuth client registration metadata expires after one year.
 - Authentication secrets are stored locally or as hashes where supported; never publish `config.json`, agent secrets, or access tokens.
