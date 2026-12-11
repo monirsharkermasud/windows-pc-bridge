@@ -29,7 +29,7 @@ The project is experimental. No security measure can guarantee absolute protecti
 
 ## User choices
 
-Users can stop the Windows agent at any time. Revoke access by removing the plugin's authorization in the Codex client and deleting the local installation/configuration. The current preview does not yet provide a self-service token-revocation dashboard.
+Users can stop the Windows agent at any time. Removing the plugin authorization from Codex removes the client-side credential, but the current preview has no server-side token-revocation dashboard; issued access tokens remain valid until their 30-day expiry. Delete the local installation/configuration when you no longer use the agent.
 
 ## Contact
 
