@@ -9,8 +9,8 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Windows PC Bridge",
-        "shortDescription": "Control your own Windows PC",
+        "displayName": "MSM CODEMODE — Windows PC Bridge",
+        "shortDescription": "Control your own Windows PC with MSM CODEMODE",
         "longDescription": "Connect Codex to a Windows 11 computer you own. Pairing uses a one-time code and OAuth 2.1 PKCE. The agent exposes desktop status, screenshots, clicks, scrolling, typing, allowlisted app launching, and access only to a dedicated workspace folder. The Windows agent must be installed and running. Ask before consequential actions. No shared PC credentials are included in this plugin.",
         "category": "Developer Tools",
         "capabilities": [],
