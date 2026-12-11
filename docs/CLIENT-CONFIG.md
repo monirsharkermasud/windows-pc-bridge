@@ -3,8 +3,10 @@
 Use a client that supports MCP Streamable HTTP and custom HTTP headers.
 
 - Transport: Streamable HTTP
-- URL: \`https://<your-random-name>.trycloudflare.com/mcp\`
+- URL: the MCP endpoint shown in your local \`connection-info.txt\` (ends with \`/mcp\`)
 - Header name: \`Authorization\`
 - Header value: \`Bearer <your-token>\`
 
-Never share your token in public issues, screenshots, shared config, or source control. A client without custom-header support cannot securely connect to this starter as-is.
+For a stable URL, use your own Cloudflare Named Tunnel and domain by running \`scripts/setup-named-tunnel.ps1\`. Quick Tunnel URLs are temporary and can change after restart.
+
+Never share your token, \`config.json\`, or \`connection-info.txt\` in public issues, screenshots, shared config, or source control. A client without custom-header support cannot securely connect to this starter as-is.
