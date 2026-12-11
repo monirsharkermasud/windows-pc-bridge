@@ -6,16 +6,12 @@
   "homepage": "https://github.com/monirsharkermasud/windows-pc-bridge",
   "repository": "https://github.com/monirsharkermasud/windows-pc-bridge",
   "license": "MIT",
-  "author": {
-    "name": "Windows PC Bridge contributors"
-  },
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Windows PC Bridge",
         "shortDescription": "Control your own Windows PC",
         "longDescription": "Connect Codex to a Windows 11 computer you own. Pairing uses a one-time code and OAuth 2.1 PKCE. The agent exposes desktop status, screenshots, clicks, scrolling, typing, allowlisted app launching, and access only to a dedicated workspace folder. The Windows agent must be installed and running. Ask before consequential actions. No shared PC credentials are included in this plugin.",
-        "developerName": "Windows PC Bridge contributors",
         "category": "Developer Tools",
         "capabilities": [],
         "defaultPrompt": "Use Windows PC Bridge to inspect and control my paired Windows PC safely."
