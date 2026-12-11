@@ -19,6 +19,21 @@ if (-not (Test-Path $Config)) {
     $Obj = @{ token = $Token; port = 8765; workspace = (Join-Path $env:USERPROFILE "PC-Control-Workspace"); tunnel_mode = "quick" }
     $Obj | ConvertTo-Json | Set-Content -Encoding UTF8 $Config
 }
+# Migrate existing installations without replacing the existing local token.
+$Existing = Get-Content $Config -Raw | ConvertFrom-Json
+if (-not $Existing.agent_secret -or -not $Existing.pairing_code) {
+    $AgentBytes = New-Object byte[] 32
+    $Rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $Rng.GetBytes($AgentBytes) } finally { $Rng.Dispose() }
+    $Existing | Add-Member -NotePropertyName relay_url -NotePropertyValue "https://windows-pc-bridge-relay.windowspcbridge.workers.dev" -Force
+    $Existing | Add-Member -NotePropertyName agent_secret -NotePropertyValue ([Convert]::ToBase64String($AgentBytes).TrimEnd('=').Replace('+','-').Replace('/','_')) -Force
+    $CodeBytes = New-Object byte[] 8
+    $Rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $Rng.GetBytes($CodeBytes) } finally { $Rng.Dispose() }
+    $PairingCode = -join ($CodeBytes | ForEach-Object { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[[int]$_ % 32] })
+    $Existing | Add-Member -NotePropertyName pairing_code -NotePropertyValue $PairingCode -Force
+    $Existing | ConvertTo-Json | Set-Content -Encoding UTF8 $Config
+}
 $Sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 & icacls $Config /inheritance:r /grant:r "*$($Sid):(F)" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Could not restrict config.json permissions." }
