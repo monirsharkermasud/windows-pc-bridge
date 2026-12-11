@@ -71,5 +71,19 @@ python -m pytest -q
 ## Security
 The local server binds to 127.0.0.1. The bearer token is generated locally and the installer restricts its config file to the current Windows account. Anyone with both the tunnel URL and token can operate the desktop within the implemented tool limits. Only connect trusted clients; do not use on a shared/public PC. See [Security model](docs/SECURITY.md).
 
+## Remote relay and Codex plugin
+
+The repository now includes a remote relay and a portable Codex plugin package (`plugin.json`, `mcp.json`, and `skills/windows-pc-control/`). Each Windows installation generates its own agent secret and one-time pairing code; the relay maps each client token to exactly one agent session.
+
+1. Download and extract the latest ZIP from the `feature/remote-relay` branch.
+2. Double-click `START-WINDOWS.bat`. Keep the window open; it prints a one-time pairing code.
+3. Open https://windows-pc-bridge-relay.windowspcbridge.workers.dev/pair and enter that code.
+4. Add/import the plugin package in a compatible Codex plugin client and enter the generated token when prompted for its bearer/API-key credential.
+5. Test with `pc_status`.
+
+Pairing codes expire after 15 minutes and are single-use. Client tokens are secrets: anyone holding a token can control the paired PC within the tool limits. Do not publish or share them. The relay endpoint is hosted centrally, but each user runs and owns their own Windows agent. The relay is not an approved public marketplace listing.
+
+The current relay implements the MCP initialize, tools/list, and tools/call request path over Streamable HTTP POST. Full MCP transport conformance, token revocation/expiry, rate limiting, cross-session load testing, and end-to-end validation on a freshly updated Windows PC remain release blockers. Treat this as an experimental preview, not a production security boundary.
+
 ## Public distribution status
 This is a public source repository with CI and setup scripts, not a centrally hosted SaaS or an approved marketplace listing. Users must configure their own Windows PC, Cloudflare account/domain for a stable hostname, and MCP client. A marketplace listing still requires publisher metadata, compatibility validation, privacy/security review and approval.
