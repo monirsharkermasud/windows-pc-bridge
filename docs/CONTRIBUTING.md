@@ -1,6 +1,6 @@
 # Contributing
 
-Open issues for reproducible bugs and feature requests. Never include access tokens, tunnel URLs, private screenshots, or personal files.
+Open issues for reproducible bugs and feature requests. Never include access tokens, tunnel URLs, private screenshots, Cloudflare credentials, or personal files.
 
 Pull requests should:
 - Keep the service bound to loopback.
@@ -8,5 +8,6 @@ Pull requests should:
 - Avoid arbitrary shell execution and unrestricted file access.
 - Add tests for path validation, authentication, and argument bounds.
 - Update security documentation for new capabilities.
+- Pass the Windows GitHub Actions CI workflow.
 
-Arrange an independent security review before distributing binaries or using with real accounts.
+Arrange an independent security review before distributing binaries or using this with real accounts.
